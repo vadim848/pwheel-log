@@ -10,7 +10,6 @@ import android.content.pm.PackageInstaller;
 import android.net.Uri;
 import android.provider.Settings;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -21,12 +20,13 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * In-app update from the public GitHub repo: reads the latest release, compares versions,
- * downloads the .apk asset and hands it to PackageInstaller (Android always asks the user to confirm).
+ * In-app update from the public GitHub repo: reads release/latest.json from the main branch
+ * ({"version","apk","notes"}), compares versions, downloads the APK and hands it to PackageInstaller
+ * (Android always asks the user to confirm).
  */
 final class Updater {
     static final String REPO = BuildConfig.REPO; // "owner/name"
-    static final String LATEST = "https://api.github.com/repos/" + REPO + "/releases/latest";
+    static final String LATEST = "https://raw.githubusercontent.com/" + REPO + "/main/release/latest.json";
 
     static final class Release {
         String version;   // e.g. "0.2"
@@ -36,23 +36,15 @@ final class Updater {
 
     /** Network call: run off the UI thread. Returns null if nothing newer or on error. */
     static Release checkNewer(Context c) throws Exception {
-        JSONObject j = new JSONObject(get(LATEST));
-        String tag = j.optString("tag_name", "");
-        String ver = tag.startsWith("v") ? tag.substring(1) : tag;
-        if (compare(ver, currentVersion(c)) <= 0) return null;
-        JSONArray assets = j.optJSONArray("assets");
-        if (assets == null) return null;
-        for (int i = 0; i < assets.length(); i++) {
-            JSONObject a = assets.getJSONObject(i);
-            if (a.optString("name").endsWith(".apk")) {
-                Release r = new Release();
-                r.version = ver;
-                r.apkUrl = a.getString("browser_download_url");
-                r.notes = j.optString("body", "");
-                return r;
-            }
-        }
-        return null;
+        JSONObject j = new JSONObject(get(LATEST + "?t=" + System.currentTimeMillis()));
+        String ver = j.optString("version", "");
+        String apk = j.optString("apk", "");
+        if (ver.isEmpty() || apk.isEmpty() || compare(ver, currentVersion(c)) <= 0) return null;
+        Release r = new Release();
+        r.version = ver;
+        r.apkUrl = apk;
+        r.notes = j.optString("notes", "");
+        return r;
     }
 
     static String currentVersion(Context c) {
