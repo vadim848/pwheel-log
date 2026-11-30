@@ -50,6 +50,8 @@ public class MainActivity extends Activity {
         btnIn(row, L.t("Пробег", "Mileage"), v -> askInfo("set show mileage"));
         btnIn(row, L.t("Рекорды", "Records"), v -> askInfo("set show record"));
         btnIn(row, L.t("Инфо", "Info"), v -> askInfo("set show info"));
+        Button share = btn(l, L.t("Отправить новые логи", "Send new logs"), v -> sendLogs(false));
+        share.setOnLongClickListener(v -> { sendLogs(true); return true; }); // long press: all logs again
 
         big = tv(l, 26, true);
         battery = section(l, L.t("Батарея", "Battery"));
@@ -226,6 +228,13 @@ public class MainActivity extends Activity {
         h.setTextColor(Color.rgb(0x1E, 0x6F, 0xD9));
         h.setPadding(0, dp(12), 0, 0);
         return tv(parent, 15, false);
+    }
+
+    private void sendLogs(boolean all) {
+        int n;
+        try { n = LogShare.share(this, all); }
+        catch (Exception e) { toast(L.t("не удалось: ", "failed: ") + e.getMessage()); return; }
+        if (n == 0) toast(L.t("новых логов нет (долгое нажатие — отправить все)", "no new logs (long press sends all)"));
     }
 
     private Button btn(LinearLayout parent, String text, View.OnClickListener c) {

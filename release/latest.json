@@ -1,5 +1,5 @@
 {
-    "version":  "0.4",
-    "apk":  "https://raw.githubusercontent.com/vadim848/pwheel-log/main/release/PWheelLog-0.4.apk",
-    "notes":  "0.4: English language option (button at the bottom). Выбор языка: русский / английский."
+    "version":  "0.5",
+    "apk":  "https://raw.githubusercontent.com/vadim848/pwheel-log/main/release/PWheelLog-0.5.apk",
+    "notes":  "0.5: кнопка «Отправить новые логи» (долгое нажатие — все логи) / Send logs button."
 }
