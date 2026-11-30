@@ -13,7 +13,7 @@ $bt = "$Sdk\build-tools\36.1.0"
 foreach ($p in $jar, "$bt\d8.bat", "$bt\aapt2.exe", "$bt\apksigner.bat") { if (-not (Test-Path $p)) { throw "missing: $p" } }
 $out = "$here\build"
 $ver = 2; $verName = "0.2"            # bump both for every release (tag v$verName)
-$repo = "OWNER/pwheel-log"             # public GitHub repo with releases
+$repo = "vadim848/pwheel-log"             # public GitHub repo with releases
 
 Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$out\classes", "$out\dex" | Out-Null
