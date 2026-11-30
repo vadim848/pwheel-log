@@ -1,5 +1,5 @@
 {
     "version":  "0.2",
     "apk":  "https://raw.githubusercontent.com/vadim848/pwheel-log/main/release/PWheelLog-0.2.apk",
-    "notes":  "Первая версия: запись поездок, события, оценка батареи, обновление из приложения."
+    "notes":  "0.3: в статусе виден ход установки обновления. Проверка автообновления."
 }
