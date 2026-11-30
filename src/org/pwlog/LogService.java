@@ -38,7 +38,7 @@ public class LogService extends Service {
 
     // ---- state shared with the activity (read on the UI thread, written by the worker) ----
     static volatile LogService instance;
-    static volatile String status = "остановлено";
+    static volatile String status = "";
     static volatile Telemetry tel = new Telemetry();
     static volatile String lastFile = "";
     static volatile String infoReply = "";
@@ -60,9 +60,10 @@ public class LogService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (worker != null) return START_STICKY;
+        L.init(this);
         instance = this;
         makeChannels();
-        Notification n = notif("Запуск…");
+        Notification n = notif(L.t("Запуск…", "Starting…"));
         try {
             startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
         } catch (RuntimeException e) { // e.g. restarted by the system without Bluetooth permission
@@ -84,7 +85,7 @@ public class LogService extends Service {
         if (worker != null) { try { worker.join(4000); } catch (InterruptedException ignored) { } }
         if (wl != null && wl.isHeld()) wl.release();
         instance = null;
-        status = "остановлено";
+        status = "";
         super.onDestroy();
     }
 
@@ -107,16 +108,16 @@ public class LogService extends Service {
         long lastLowAlarm = 0;
 
         while (!quit) {
-            if (!ble.adapterOn()) { status = "Bluetooth выключен"; row(false, ""); sleep(3000); continue; }
+            if (!ble.adapterOn()) { status = L.t("Bluetooth выключен", "Bluetooth is off"); row(false, ""); sleep(3000); continue; }
             if (addr == null || fails % 3 == 2) {
-                status = "поиск " + PREFIX + "…";
+                status = L.t("поиск ", "searching ") + PREFIX + "…";
                 String f = ble.find(PREFIX, addr, 20000);
                 if (f != null) { addr = f; pr.edit().putString("addr", f).apply(); }
-                else if (addr == null) { status = "не найдено, повтор"; fails++; row(false, ""); sleep(3000); continue; }
-            } else status = "подключение…";
-            if (!ble.connect(addr, 15000)) { fails++; status = "нет связи (" + fails + ")"; row(false, ""); sleep(2000); continue; }
+                else if (addr == null) { status = L.t("не найдено, повтор", "not found, retrying"); fails++; row(false, ""); sleep(3000); continue; }
+            } else status = L.t("подключение…", "connecting…");
+            if (!ble.connect(addr, 15000)) { fails++; status = L.t("нет связи (", "no link (") + fails + ")"; row(false, ""); sleep(2000); continue; }
             fails = 0;
-            status = "на связи";
+            status = L.t("на связи", "connected");
             int misses = 0, cycle = 0;
             while (!quit && misses < 5 && ble.ready()) {
                 long t0 = SystemClock.elapsedRealtime();
@@ -126,9 +127,9 @@ public class LogService extends Service {
                 if (cycle % 10 == 0) got += tel.parse(ble.ask("set show battery"));
                 if (cycle % 5 == 2) got += tel.parse(ble.ask("set motor state"));
                 cycle++;
-                if (got == 0) { misses++; status = "нет ответа (" + misses + ")"; row(false, ""); }
+                if (got == 0) { misses++; status = L.t("нет ответа (", "no reply (") + misses + ")"; row(false, ""); }
                 else {
-                    misses = 0; status = "на связи";
+                    misses = 0; status = L.t("на связи", "connected");
                     tel.derive(SystemClock.elapsedRealtime());
 
                     // ---- events
@@ -148,7 +149,7 @@ public class LogService extends Service {
                     // ---- charging end
                     boolean ch = tel.charging();
                     if (wasCharging && !ch && tel.last.containsKey("State")) {
-                        String rec = new SimpleDateFormat("dd.MM HH:mm", Locale.US).format(new Date()) + "  " + tel.i("Voltage") + " мВ";
+                        String rec = new SimpleDateFormat("dd.MM HH:mm", Locale.US).format(new Date()) + "  " + tel.i("Voltage") + " mV";
                         pr.edit().putString("charges", (rec + "\n" + pr.getString("charges", "")).trim()).apply();
                         if (ev.isEmpty()) ev = "CHARGE_END_" + tel.i("Voltage") + "mV";
                     }
@@ -162,7 +163,7 @@ public class LogService extends Service {
                 if (wait > 0) sleep(wait);
             }
             ble.close();
-            if (!quit) status = "связь потеряна, переподключение";
+            if (!quit) status = L.t("связь потеряна, переподключение", "link lost, reconnecting");
         }
         ble.close();
         saveSession(pr);
@@ -189,7 +190,7 @@ public class LogService extends Service {
         eventCount++;
         String t = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
         synchronized (events) { events.add(0, t + "  " + ev); if (events.size() > 30) events.remove(events.size() - 1); }
-        if (ev.startsWith("CHARGE_END")) { notifyEvent("Зарядка закончилась", ev); return; }
+        if (ev.startsWith("CHARGE_END")) { notifyEvent(L.t("Зарядка закончилась", "Charging finished"), ev); return; }
         OutputStream o = openDownload(this, "event-" + stamp + "-" + t.replace(":", "") + "-" + ev.replaceAll("[^A-Za-z0-9_]", "") + ".csv");
         StringBuilder sb = new StringBuilder(Telemetry.CSV_HEADER).append('\n');
         synchronized (ring) { for (String r : ring) sb.append(r).append('\n'); }
@@ -197,16 +198,16 @@ public class LogService extends Service {
         try { if (o != null) o.close(); } catch (IOException ignored) { }
         Vibrator vb = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
         if (vb != null) vb.vibrate(VibrationEffect.createWaveform(new long[]{0, 400, 200, 400, 200, 400}, -1));
-        notifyEvent("Событие: " + ev, "Сохранены последние 2 мин перед событием");
+        notifyEvent(L.t("Событие: ", "Event: ") + ev, L.t("Сохранены последние 2 мин перед событием", "Last 2 min before the event saved"));
     }
 
     private void saveSession(SharedPreferences pr) {
         Telemetry t = tel;
         if (t.km < 0.05 && t.wh < 0.5) return;
         long min = (SystemClock.elapsedRealtime() - startedAt) / 60000;
-        String rec = String.format(Locale.US, "%s  %d мин  %.1f км  ~%.0f Wh  Umin %s  R≈%.0f мОм  событий %d",
+        String rec = String.format(Locale.US, "%s  %d min  %.1f km  ~%.0f Wh  Umin %s  R≈%.0f mΩ  ev %d",
                 new SimpleDateFormat("dd.MM HH:mm", Locale.US).format(new Date()), min, t.km, t.wh,
-                t.minMv == Integer.MAX_VALUE ? "-" : String.format(Locale.US, "%.2f В", t.minMv / 1000.0),
+                t.minMv == Integer.MAX_VALUE ? "-" : String.format(Locale.US, "%.2f V", t.minMv / 1000.0),
                 t.rEstMohm, eventCount);
         String all = (rec + "\n" + pr.getString("sessions", "")).trim();
         String[] lines = all.split("\n");
@@ -238,15 +239,15 @@ public class LogService extends Service {
 
     private void makeChannels() {
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CH_RUN, "Запись поездки", NotificationManager.IMPORTANCE_LOW));
-        nm.createNotificationChannel(new NotificationChannel(CH_EVT, "События", NotificationManager.IMPORTANCE_HIGH));
+        nm.createNotificationChannel(new NotificationChannel(CH_RUN, L.t("Запись поездки", "Ride logging"), NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel(CH_EVT, L.t("События", "Events"), NotificationManager.IMPORTANCE_HIGH));
     }
 
     private Notification notif(String text) {
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CH_RUN)
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-                .setContentTitle("P.Wheel Log: запись")
+                .setContentTitle(L.t("P.Wheel Log: запись", "P.Wheel Log: recording"))
                 .setContentText(text)
                 .setContentIntent(pi)
                 .setOngoing(true)
@@ -255,7 +256,7 @@ public class LogService extends Service {
 
     private void updateNotif() {
         Telemetry t = tel;
-        String txt = String.format(Locale.US, "%.2f В  %d%%  %s", t.i("Voltage") / 1000.0, t.i("Percent") / 100, status);
+        String txt = String.format(Locale.US, L.t("%.2f В  %d%%  %s", "%.2f V  %d%%  %s"), t.i("Voltage") / 1000.0, t.i("Percent") / 100, status);
         getSystemService(NotificationManager.class).notify(1, notif(txt));
     }
 

@@ -138,11 +138,11 @@ final class Updater {
                     confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     c.startActivity(confirm);
                 }
-                lastStatus = "ожидает подтверждения";
+                lastStatus = L.t("ожидает подтверждения", "waiting for confirmation");
             } else if (st == PackageInstaller.STATUS_SUCCESS) {
-                lastStatus = "обновлено";
+                lastStatus = L.t("обновлено", "updated");
             } else {
-                lastStatus = "ошибка установки: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                lastStatus = L.t("ошибка установки: ", "install error: ") + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
             }
         }
     }
