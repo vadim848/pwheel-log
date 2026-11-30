@@ -12,6 +12,7 @@ $rel = "$here\release"
 New-Item -ItemType Directory -Force $rel | Out-Null
 Get-ChildItem $rel -Filter *.apk | Remove-Item
 Copy-Item $apk $rel
+Copy-Item $apk "$rel\PWheelLog.apk"   # stable name for first installs: .../main/release/PWheelLog.apk
 $json = [ordered]@{
     version = $verName
     apk     = "https://raw.githubusercontent.com/$repo/main/release/PWheelLog-$verName.apk"
