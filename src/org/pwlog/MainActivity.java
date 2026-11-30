@@ -112,7 +112,9 @@ public class MainActivity extends Activity {
     private void refresh() {
         boolean running = LogService.instance != null;
         startStop.setText(running ? "Стоп записи" : "Старт записи");
-        status.setText("Статус: " + LogService.status + (running ? "\nФайл: " + LogService.lastFile : ""));
+        String up = Updater.InstallReceiver.lastStatus;
+        status.setText("Статус: " + LogService.status + (running ? "\nФайл: " + LogService.lastFile : "")
+                + (up.isEmpty() ? "" : "\nОбновление: " + up));
         Telemetry t = LogService.tel;
         int v = t.i("Voltage");
         big.setText(String.format(Locale.US, "%.2f В   %d %%\n%.1f км/ч   %d Вт",

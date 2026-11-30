@@ -12,7 +12,7 @@ $jar = "$Sdk\platforms\android-36\android.jar"
 $bt = "$Sdk\build-tools\36.1.0"
 foreach ($p in $jar, "$bt\d8.bat", "$bt\aapt2.exe", "$bt\apksigner.bat") { if (-not (Test-Path $p)) { throw "missing: $p" } }
 $out = "$here\build"
-$ver = 2; $verName = "0.2"            # bump both for every release (tag v$verName)
+$ver = 3; $verName = "0.3"            # bump both for every release, then publish.ps1 + push
 $repo = "vadim848/pwheel-log"             # public GitHub repo with releases
 
 Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
